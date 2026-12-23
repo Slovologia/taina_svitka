@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тайна свитка: Типы речи</title>
+    <style>
+        /* --- Основные стили и Новогодняя тема --- */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298); /* Зимнее синее небо */
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+
+        /* Анимация снега */
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: #fff;
+            font-size: 1em;
+            animation: fall linear infinite;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(105vh); }
+        }
+
+        /* Заголовок */
+        header {
+            text-align: center;
+            z-index: 10;
+            margin-top: 15px;
+            text-shadow: 0 0 10px #00d2ff;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.2rem;
+            color: #ffd700; /* Золотой */
+            letter-spacing: 2px;
+        }
+
+        /* Игровое поле - 3 колонки */
+        #game-container {
+            display: flex;
+            justify-content: space-between;
+            width: 95%;
+            max-width: 1400px;
+            height: 75vh;
+            margin-top: 20px;
+            z-index: 10;
+            gap: 15px;
+        }
+
+        .zone {
+            flex: 1;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border: 3px solid rgba(255,255,255,0.3);
+            transition: transform 0.3s;
+            position: relative;
+            overflow-y: auto; /* Скролл если карточек много */
+        }
+
+        /* Цвета зон (пастельные новогодние) */
+        .zone-narrative { background: rgba(200, 230, 201, 0.9); color: #2e7d32; } /* Зеленый */
+        .zone-description { background: rgba(255, 249, 196, 0.9); color: #f57f17; } /* Желтый */
+        .zone-reasoning { background: rgba(255, 204, 188, 0.9); color: #d84315; } /* Оранжевый/Красный */
+
+        .zone-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            border-bottom: 2px dashed currentColor;
+            padding-bottom: 10px;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Карточки с текстами */
+        .card {
+            background: white;
+            color: #333;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: grab;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            width: 90%;
+            transition: all 0.3s ease;
+            border-left: 5px solid #ccc;
+        }
+
+        .card:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 15px #ffd700;
+            z-index: 20;
+        }
+
+        .card:active {
+            cursor: grabbing;
+        }
+
+        /* Состояния карточек */
+        .correct {
+            background: #c8e6c9 !important;
+            border-left-color: #2e7d32 !important;
+            cursor: default;
+            animation: pop 0.4s ease;
+        }
+
+        .wrong-flash {
+            animation: shake 0.5s;
+            background: #ffcdd2 !important;
+            border-left-color: #c62828 !important;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* --- МОДАЛЬНЫЕ ОКНА --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            color: #333;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            border: 5px solid #ffd700;
+            box-shadow: 0 0 50px #ffd700;
+        }
+
+        .modal-content h2 {
+            color: #d63031;
+            font-size: 2rem;
+            margin-top: 0;
+        }
+
+        .modal-text {
+            font-size: 1.3rem;
+            line-height: 1.6;
+            margin: 20px 0;
+            color: #2c3e50;
+        }
+
+        .btn {
+            background: #2ed573;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(46, 213, 115, 0.4);
+        }
+
+        .btn:hover {
+            background: #26af61;
+            transform: scale(1.05);
+        }
+
+        /* Декор внизу */
+        .decor {
+            position: absolute;
+            bottom: 10px;
+            font-size: 60px;
+            opacity: 0.8;
+            z-index: 5;
+        }
+        .d1 { left: 20px; }
+        .d2 { right: 20px; }
+        .d3 { left: 50%; transform: translateX(-50%); font-size: 40px; bottom: 5px;}
+
+    </style>
+</head>
+<body>
+
+    <!-- Снег -->
+    <div id="snow-container"></div>
+
+    <header>
+        <h1>📜 Тайна свитка 📜</h1>
+    </header>
+
+    <div id="game-container">
+        <!-- Зона 1: Повествование -->
+        <div class="zone zone-narrative" data-type="narrative">
+            <div class="zone-title">Повествование</div>
+            <!-- Сюда будут падать карточки -->
+        </div>
+
+        <!-- Зона 2: Описание -->
+        <div class="zone zone-description" data-type="description">
+            <div class="zone-title">Описание</div>
+        </div>
+
+        <!-- Зона 3: Рассуждение -->
+        <div class="zone zone-reasoning" data-type="reasoning">
+            <div class="zone-title">Рассуждение</div>
+        </div>
+    </div>
+
+    <!-- Декор -->
+    <div class="decor d1">🎄</div>
+    <div class="decor d2">🎅</div>
+    <div class="decor d3">❄️ ⛄ ❄️</div>
+
+    <!-- === СТАРТОВОЕ ОКНО === -->
+    <div id="start-modal" class="modal-overlay" style="display: flex;">
+        <div class="modal-content">
+            <h2>Задание</h2>
+            <div class="modal-text">
+                Распределите тексты по типам речи, чтобы победить Кощея Безграмотного!
+            </div>
+            <button class="btn" onclick="startGame()">Начать</button>
+        </div>
+    </div>
+
+    <!-- === ФИНАЛЬНОЕ ОКНО === -->
+    <div id="win-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>🎉 Победа! 🎉</h2>
+            <div class="modal-text">
+                Отлично, хранители! Кодовое слово - ТИП
+            </div>
+            <button class="btn" onclick="location.reload()">Сыграть еще раз</button>
+        </div>
+    </div>
+
+    <script>
+        // --- ДАННЫЕ ИЗ СКРИНШОТОВ ---
+        const cardsData = [
+            // ПОВЕСТВОВАНИЕ (Группа 1)
+            { id: 1, type: "narrative", text: "За неделю достали с антресолей коробку с игрушками, нарядили живую пушистую ёлку, весь день 31 декабря резали салаты и накрывали на стол." },
+            { id: 2, type: "narrative", text: "Все встали в хоровод вокруг ёлки. Раздался торжественный бой, глаза обратились к телевизору. Под последний удар открыли шампанское, крикнули «С Новым годом!» и чокнулись бокалами." },
+            { id: 3, type: "narrative", text: "Дети проснулись раньше всех и бросились к ёлке искать подарки. Обнаружив яркие свёртки, они радостно начали их трясти и угадывать содержимое." },
+            
+            // ОПИСАНИЕ (Группа 2)
+            { id: 4, type: "description", text: "Искусственная двадцатиметровая елка, усыпанная тысячами синих и серебряных шаров. На самой макушке горит яркая звезда, а по ветвям бегут гирлянды с холодным белым светом." },
+            { id: 5, type: "description", text: "Стеклянные тарелки с салатами «Оливье» и «Селедкой под шубой», ваза с мандаринами, бутылка игристого. Всё блестит и переливается в свете мягких ламп и свечей." },
+            { id: 6, type: "description", text: "Глубокая, морозная и невероятно тихая ночь. Небо абсолютно чёрное, усыпанное крупными бриллиантами звёзд. Воздух свежий, колкий, пахнет снегом и обещанием чуда." },
+
+            // РАССУЖДЕНИЕ (Группа 3)
+            { id: 7, type: "reasoning", text: "Новый год — главный семейный праздник. Ведь в суматохе дней мы так редко видимся с родными. Поэтому эта ночь — особый повод собраться вместе, почувствовать тепло и поддержку." },
+            { id: 8, type: "reasoning", text: "Канун Нового года — лучшее время для размышлений. Потому что завершается большой отрезок жизни. Следовательно, стоит вспомнить свои достижения и ошибки, чтобы сделать правильные выводы на будущее." },
+            { id: 9, type: "reasoning", text: "Загадывать желание под бой курантов — не просто шалость. Дело в том, что в этот миг люди верят в новое начало. Таким образом, эта вера даёт силы и надежду на исполнение мечты в наступающем году." }
+        ];
+
+        let matchesFound = 0;
+        const totalMatches = cardsData.length;
+
+        // --- СНЕГ ---
+        function createSnow() {
+            const container = document.getElementById('snow-container');
+            for(let i=0; i<60; i++) {
+                const flake = document.createElement('div');
+                flake.classList.add('snowflake');
+                flake.innerHTML = '❄';
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                flake.style.opacity = Math.random();
+                flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
+                container.appendChild(flake);
+            }
+        }
+
+        // --- ЗАПУСК ИГРЫ ---
+        function startGame() {
+            document.getElementById('start-modal').style.display = 'none';
+            initGame();
+        }
+
+        function initGame() {
+            // Перемешиваем карточки
+            let shuffledCards = [...cardsData].sort(() => Math.random() - 0.5);
+
+            // Создаем карточки в "общей куче" (можно добавить контейнер сверху, но для простоты добавим их в первую попавшуюся зону или создадим отдельный контейнер)
+            // Для удобства ученика, давайте создадим отдельный контейнер "Свитки" сверху, откуда он будет брать карточки.
+            
+            const gameContainer = document.getElementById('game-container');
+            
+            // Создаем временную зону для карточек (Свитки)
+            const sourceZone = document.createElement('div');
+            sourceZone.style.cssText = "position: absolute; top: 100px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 800px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; overflow-x: auto; z-index: 50; border: 2px dashed rgba(255,255,255,0.5);";
+            sourceZone.id = "source-zone";
+            document.body.appendChild(sourceZone);
+
+            shuffledCards.forEach(item => {
+                const el = document.createElement('div');
+                el.classList.add('card');
+                el.innerText = item.text;
+                el.dataset.type = item.type;
+                el.draggable = true;
+                
+                // События Drag & Drop
+                el.addEventListener('dragstart', dragStart);
+                sourceZone.appendChild(el);
+            });
+
+            // Настраиваем зоны приема
+            const zones = document.querySelectorAll('.zone');
+            zones.forEach(zone => {
+                zone.addEventListener('dragover', dragOver);
+                zone.addEventListener('drop', drop);
+                zone.addEventListener('dragenter', dragEnter);
+                zone.addEventListener('dragleave', dragLeave);
+            });
+        }
+
+        // --- DRAG & DROP ЛОГИКА ---
+        let draggedType = null;
+        let draggedElement = null;
+
+        function dragStart(e) {
+            draggedType = e.target.dataset.type;
+            draggedElement = e.target;
+            e.dataTransfer.effectAllowed = "move";
+            setTimeout(() => e.target.style.opacity = '0.5', 0);
+        }
+
+        function dragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+        }
+
+        function dragEnter(e) {
+            e.preventDefault();
+            e.currentTarget.style.transform = "scale(1.02)";
+            e.currentTarget.style.boxShadow = "0 0 20px #ffd700";
+        }
+
+        function dragLeave(e) {
+            e.currentTarget.style.transform = "scale(1)";
+            e.currentTarget.style.boxShadow = "0 8px 32px rgba(0,0,0,0.3)";
+        }
+
+        function drop(e) {
+            e.preventDefault();
+            const zone = e.currentTarget;
+            const zoneType = zone.dataset.type;
+            
+            draggedElement.style.opacity = '1';
+            zone.style.transform = "scale(1)";
+            zone.style.boxShadow = "0 8px 32px rgba(0,0,0,0.3)";
+
+            if (draggedType === zoneType) {
+                // ВЕРНО
+                draggedElement.classList.add('correct');
+                draggedElement.draggable = false;
+                zone.appendChild(draggedElement); // Перемещаем в зону
+                matchesFound++;
+                checkWin();
+            } else {
+                // НЕВЕРНО
+                draggedElement.classList.add('wrong-flash');
+                setTimeout(() => {
+                    draggedElement.classList.remove('wrong-flash');
+                }, 500);
+            }
+        }
+
+        function checkWin() {
+            if (matchesFound === totalMatches) {
+                // Убираем верхнюю панель
+                const source = document.getElementById('source-zone');
+                if(source) source.style.display = 'none';
+
+                setTimeout(() => {
+                    document.getElementById('win-modal').style.display = 'flex';
+                    createConfetti();
+                }, 500);
+            }
+        }
+
+        // Конфетти
+        function createConfetti() {
+            const colors = ['#ff0', '#f00', '#0f0', '#00f', '#f0f'];
+            for(let i=0; i<150; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.zIndex = '1001';
+                conf.style.transition = 'top 3s ease-in, transform 3s linear';
+                document.body.appendChild(conf);
+                
+                setTimeout(() => {
+                    conf.style.top = '110vh';
+                    conf.style.transform = `rotate(${Math.random()*360}deg)`;
+                }, 100);
+            }
+        }
+
+        createSnow();
+    </script>
+</body>
+</html>
