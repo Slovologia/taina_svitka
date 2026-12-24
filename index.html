@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Тайна свитка: Типы речи</title>
+    <style>
+        /* --- Базовые настройки --- */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Снег */
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: #fff;
+            animation: fall linear infinite;
+            z-index: 1;
+            pointer-events: none;
+        }
+        @keyframes fall { to { transform: translateY(105vh); } }
+
+        /* Контейнер игры */
+        #game-area {
+            width: 90%;
+            max-width: 600px;
+            height: 85vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* Карточка с текстом */
+        .text-card {
+            background: white;
+            color: #333;
+            border-radius: 20px;
+            padding: 30px;
+            font-size: 1.2rem;
+            line-height: 1.6;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            border: 4px solid #ffd700;
+            transition: transform 0.3s, opacity 0.3s;
+            overflow-y: auto; /* На случай очень длинного текста на маленьком экране */
+        }
+
+        /* Кнопки ответов */
+        .buttons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn-answer {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #333;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Цвета кнопок под типы речи */
+        .btn-narrative { border-left: 10px solid #2e7d32; } /* Зеленый */
+        .btn-description { border-left: 10px solid #f57f17; } /* Желтый/Оранжевый */
+        .btn-reasoning { border-left: 10px solid #d84315; } /* Красный */
+
+        .btn-answer:active { transform: scale(0.95); }
+
+        /* Анимации ответа */
+        .correct-anim {
+            background: #c8e6c9 !important;
+            transform: translateX(100vw) rotate(20deg);
+            opacity: 0;
+        }
+        
+        .wrong-anim {
+            animation: shake 0.5s;
+            background: #ffcdd2 !important;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Прогресс бар */
+        .progress-bar {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #ffd700;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Модальные окна (Старт и Финиш) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 90%;
+            border: 5px solid #ffd700;
+            box-shadow: 0 0 50px #ffd700;
+        }
+
+        .modal-text {
+            font-size: 1.3rem;
+            line-height: 1.5;
+            margin: 20px 0;
+        }
+
+        .btn-start {
+            background: #2ed573;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Декор */
+        .decor { position: absolute; font-size: 50px; opacity: 0.5; z-index: 5; }
+        .d1 { top: 10px; left: 10px; }
+        .d2 { bottom: 10px; right: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <div id="snow-container"></div>
+    <div class="decor d1">❄️</div>
+    <div class="decor d2">🎄</div>
+
+    <!-- ИГРОВАЯ ЗОНА -->
+    <div id="game-area" style="display: none;">
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        
+        <div class="text-card" id="current-card">
+            Текст задания...
+        </div>
+
+        <div class="buttons-container">
+            <button class="btn-answer btn-narrative" onclick="checkAnswer('narrative')">Повествование</button>
+            <button class="btn-answer btn-description" onclick="checkAnswer('description')">Описание</button>
+            <button class="btn-answer btn-reasoning" onclick="checkAnswer('reasoning')">Рассуждение</button>
+        </div>
+    </div>
+
+    <!-- СТАРТОВОЕ ОКНО -->
+    <div id="start-modal" class="modal-overlay" style="display: flex;">
+        <div class="modal-content">
+            <h2 style="color:#d63031; margin-top:0;">Задание</h2>
+            <div class="modal-text">
+                Распределите тексты по типам речи, чтобы победить Кощея Безграмотного!
+            </div>
+            <button class="btn-start" onclick="startGame()">Начать игру</button>
+        </div>
+    </div>
+
+    <!-- ФИНАЛЬНОЕ ОКНО -->
+    <div id="win-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="color:#d63031; margin-top:0;">🎉 Победа! 🎉</h2>
+            <div class="modal-text">
+                Отлично, хранители! Кодовое слово - ТИП
+            </div>
+            <button class="btn-start" onclick="location.reload()">Сыграть еще раз</button>
+        </div>
+    </div>
+
+    <script>
+        // ДАННЫЕ
+        const cardsData = [
+            { type: "narrative", text: "За неделю достали с антресолей коробку с игрушками, нарядили живую пушистую ёлку, весь день 31 декабря резали салаты и накрывали на стол." },
+            { type: "narrative", text: "Все встали в хоровод вокруг ёлки. Раздался торжественный бой, глаза обратились к телевизору. Под последний удар открыли шампанское, крикнули «С Новым годом!» и чокнулись бокалами." },
+            { type: "narrative", text: "Дети проснулись раньше всех и бросились к ёлке искать подарки. Обнаружив яркие свёртки, они радостно начали их трясти и угадывать содержимое." },
+            
+            { type: "description", text: "Искусственная двадцатиметровая елка, усыпанная тысячами синих и серебряных шаров. На самой макушке горит яркая звезда, а по ветвям бегут гирлянды с холодным белым светом." },
+            { type: "description", text: "Стеклянные тарелки с салатами «Оливье» и «Селедкой под шубой», ваза с мандаринами, бутылка игристого. Всё блестит и переливается в свете мягких ламп и свечей." },
+            { type: "description", text: "Глубокая, морозная и невероятно тихая ночь. Небо абсолютно чёрное, усыпанное крупными бриллиантами звёзд. Воздух свежий, колкий, пахнет снегом и обещанием чуда." },
+
+            { type: "reasoning", text: "Новый год — главный семейный праздник. Ведь в суматохе дней мы так редко видимся с родными. Поэтому эта ночь — особый повод собраться вместе, почувствовать тепло и поддержку." },
+            { type: "reasoning", text: "Канун Нового года — лучшее время для размышлений. Потому что завершается большой отрезок жизни. Следовательно, стоит вспомнить свои достижения и ошибки, чтобы сделать правильные выводы на будущее." },
+            { type: "reasoning", text: "Загадывать желание под бой курантов — не просто шалость. Дело в том, что в этот миг люди верят в новое начало. Таким образом, эта вера даёт силы и надежду на исполнение мечты в наступающем году." }
+        ];
+
+        let currentIndex = 0;
+        let shuffledCards = [];
+
+        // СНЕГ
+        function createSnow() {
+            const container = document.getElementById('snow-container');
+            for(let i=0; i<50; i++) {
+                const flake = document.createElement('div');
+                flake.classList.add('snowflake');
+                flake.innerHTML = '❄';
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                flake.style.opacity = Math.random();
+                flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
+                container.appendChild(flake);
+            }
+        }
+
+        // ЛОГИКА ИГРЫ
+        function startGame() {
+            document.getElementById('start-modal').style.display = 'none';
+            document.getElementById('game-area').style.display = 'flex';
+            
+            // Перемешиваем
+            shuffledCards = [...cardsData].sort(() => Math.random() - 0.5);
+            currentIndex = 0;
+            showCard();
+        }
+
+        function showCard() {
+            if (currentIndex >= shuffledCards.length) {
+                finishGame();
+                return;
+            }
+            const card = document.getElementById('current-card');
+            card.innerText = shuffledCards[currentIndex].text;
+            card.className = 'text-card'; // сброс классов анимации
+            
+            // Обновляем прогресс
+            const progress = ((currentIndex) / shuffledCards.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+
+        function checkAnswer(selectedType) {
+            const currentCardData = shuffledCards[currentIndex];
+            const cardElement = document.getElementById('current-card');
+
+            if (selectedType === currentCardData.type) {
+                // ВЕРНО
+                cardElement.classList.add('correct-anim');
+                
+                setTimeout(() => {
+                    currentIndex++;
+                    showCard();
+                }, 400);
+            } else {
+                // НЕВЕРНО
+                cardElement.classList.add('wrong-anim');
+                setTimeout(() => {
+                    cardElement.classList.remove('wrong-anim');
+                }, 500);
+            }
+        }
+
+        function finishGame() {
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('win-modal').style.display = 'flex';
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const colors = ['#ff0', '#f00', '#0f0', '#00f', '#f0f'];
+            for(let i=0; i<100; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.zIndex = '101';
+                conf.style.transition = 'top 3s ease-in, transform 3s linear';
+                document.body.appendChild(conf);
+                setTimeout(() => {
+                    conf.style.top = '110vh';
+                    conf.style.transform = `rotate(${Math.random()*360}deg)`;
+                }, 100);
+            }
+        }
+
+        createSnow();
+    </script>
+</body>
+</html>
